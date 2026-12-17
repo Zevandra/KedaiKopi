@@ -20,6 +20,13 @@ class ProdukController extends Controller
             $query->where('status', 'nonaktif');
         }
 
+        $kolomDasarMargin = Schema::hasColumn('produk', 'harga_beli')
+            ? 'COALESCE(harga_beli, harga_jual, 0)'
+            : 'COALESCE(harga_jual, 0)';
+
+        $query->select('*')
+            ->selectRaw("fn_hitung_harga_margin({$kolomDasarMargin}) AS harga_rekomendasi_margin");
+
         $produk   = $query->orderByDesc('id_produk')->get();
         $kategori = DB::table('kategori')->get();
         $satuan   = DB::table('satuan_barang')->get();

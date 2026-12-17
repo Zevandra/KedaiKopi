@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
@@ -92,8 +93,9 @@ class laporan_controller extends Controller
 
     public function update(Request $request)
     {
-        DB::table('produk')->where('id_produk', $request->id_produk)->update([
-            'harga_jual' => $request->harga_baru,
+        DB::statement('CALL sp_update_harga_jual(?, ?)', [
+            $request->id_produk,
+            $request->harga_baru,
         ]);
 
         return redirect('/laporan')->with('success', 'Harga produk berhasil di-update!');
