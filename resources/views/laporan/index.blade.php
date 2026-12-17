@@ -1,123 +1,204 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan & Transaksi Kedai Kopi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Laporan Inventaris & Penjualan</h3>
+        <a href="{{ route('produk.index') }}" class="btn btn-secondary btn-sm">Ke Halaman Produk</a>
+    </div>
 
-@section('konten')
-<div class="row justify-content-center">
-    <div class="col-12">
+    @if(session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
 
-        <!-- KONDISI 1: HALAMAN DASHBOARD -->
-        @if($menu == 'dashboard')
-            <div class="mb-4">
-                <h3 class="fw-bold text-primary mb-2">Dashboard Utama</h3>
-                <p class="text-muted">Selamat datang di sistem informasi kedai kopi</p>
-                <p class="text-muted small">Gunakan menu di sebelah kiri untuk mengakses fitur-fitur sistem.</p>
-            </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <div class="card bg-primary text-white border-0 shadow-sm">
-                        <div class="card-body py-4">
-                            <h6 class="card-title text-uppercase fw-semibold mb-2">Total Jenis Barang di Gudang</h6>
-                            <h2 class="mb-0 fw-bold">{{ count($stok_gudang) }} <span class="fs-6 fw-normal">Item</span></h2>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <div class="card bg-success text-white border-0 shadow-sm">
-                        <div class="card-body py-4">
-                            <h6 class="card-title text-uppercase fw-semibold mb-2">Total Transaksi Selesai</h6>
-                            <h2 class="mb-0 fw-bold">{{ count($riwayat_penjualan) }} <span class="fs-6 fw-normal">Nota</span></h2>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
 
-        <!-- KONDISI 2: DATA BARANG & STOK GUDANG -->
-        @elseif($menu == 'barang')
-            <div class="card shadow-sm border-primary">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Data Barang & Stok Gudang</h5>
-                </div>
-                <div class="card-body">
-                    @php
-                        $firstRow  = collect($stok_gudang)->first();
-                        $kolomStok = $firstRow ? array_keys((array) $firstRow) : [];
-                    @endphp
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    @foreach($kolomStok as $col)
-                                        <th>{{ ucwords(str_replace('_', ' ', $col)) }}</th>
-                                    @endforeach
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($stok_gudang as $item)
-                                    <tr>
-                                        @foreach($kolomStok as $col)
-                                            <td>{{ $item->$col ?? '-' }}</td>
-                                        @endforeach
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+    <div class="alert alert-info">
+        Margin Aktif Saat Ini: <strong>{{ $marginAktif ?? 0 }}%</strong>
+    </div>
 
-        <!-- KONDISI 3: RIWAYAT TRANSAKSI PENJUALAN -->
-        @elseif($menu == 'riwayat')
-            <div class="card shadow-sm border-primary">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Riwayat Transaksi Penjualan</h5>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted small mb-3">Menghapus data di bawah ini akan memicu trigger pengembalian stok otomatis.</p>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>ID Trx</th>
-                                    <th>Waktu Transaksi</th>
-                                    <th>Subtotal</th>
-                                    <th>Margin</th>
-                                    <th>PPN (10%)</th>
-                                    <th>Total Akhir</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($riwayat_penjualan as $trx)
-                                @php
-                                    $persen   = $trx->margin_persen ?? 0;
-                                    $dasar    = ($trx->subtotal ?? 0) > 0 ? $trx->subtotal : ($trx->total ?? 0);
-                                    $marginRp = $dasar * ($persen / 100);
-                                @endphp
-                                <tr>
-                                    <td>{{ $trx->id_penjualan ?? $trx->ID_Transaksi ?? $trx->id_transaksi ?? '-' }}</td>
-                                    <td>{{ $trx->waktu ?? $trx->Waktu_Transaksi ?? $trx->created_at ?? '-' }}</td>
-                                    <td>Rp {{ number_format($trx->subtotal ?? 0, 0, ',', '.') }}</td>
-                                    <td class="text-success fw-semibold">
-                                        Rp {{ number_format($marginRp, 0, ',', '.') }}
-                                        <small class="text-muted">({{ (float)$persen }}%)</small>
-                                    </td>
-                                    <td>Rp {{ number_format($trx->ppn ?? 0, 0, ',', '.') }}</td>
-                                    <td class="fw-bold">Rp {{ number_format($trx->total ?? 0, 0, ',', '.') }}</td>
-                                    <td>
-                                        <a href="/laporan/hapus/{{ $trx->id_penjualan ?? $trx->ID_Transaksi ?? $trx->id_transaksi }}" 
-                                           class="btn btn-outline-danger btn-sm fw-bold px-3" 
-                                           onclick="return confirm('Yakin ingin membatalkan transaksi ini? Stok akan kembali.')">
-                                           Hapus
-                                        </a>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        @endif
+    {{-- Stok Gudang (v_stok_gudang) --}}
+    <div class="card mb-4">
+        <div class="card-header">Stok Gudang (<code>v_stok_gudang</code>)</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>ID Produk</th>
+                        <th>Kode</th>
+                        <th>Nama Produk</th>
+                        <th>Gudang</th>
+                        <th>Stok Saat Ini</th>
+                        <th>Stok Minimum</th>
+                        <th>Harga Jual</th>
+                        <th>Status Stok</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($stok_gudang ?? [] as $sg)
+                        <tr>
+                            <td>{{ $sg->id_produk ?? '-' }}</td>
+                            <td>{{ $sg->kode_produk ?? '-' }}</td>
+                            <td>{{ $sg->nama_produk ?? '-' }}</td>
+                            <td>{{ $sg->nama_gudang ?? '-' }}</td>
+                            <td>{{ $sg->stok_saat_ini ?? 0 }}</td>
+                            <td>{{ $sg->stok_minimum ?? 0 }}</td>
+                            <td>Rp {{ number_format($sg->harga_jual ?? 0, 0, ',', '.') }}</td>
+                            <td>{{ $sg->status_stok ?? ($sg->{'status stok'} ?? '-') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center">Belum ada data stok gudang.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 
+    {{-- Peringatan Stok (v_peringatan_stok) --}}
+    <div class="card mb-4">
+        <div class="card-header">Peringatan Stok Produk (<code>v_peringatan_stok</code>)</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>ID Produk</th>
+                        <th>Kode</th>
+                        <th>Nama Produk</th>
+                        <th>Gudang</th>
+                        <th>Stok Saat Ini</th>
+                        <th>Stok Minimum</th>
+                        <th>Status Peringatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($peringatan_stok ?? [] as $ps)
+                        <tr>
+                            <td>{{ $ps->id_produk ?? '-' }}</td>
+                            <td>{{ $ps->kode_produk ?? '-' }}</td>
+                            <td>{{ $ps->nama_produk ?? '-' }}</td>
+                            <td>{{ $ps->nama_gudang ?? '-' }}</td>
+                            <td>{{ $ps->stok_saat_ini ?? 0 }}</td>
+                            <td>{{ $ps->stok_minimum ?? 0 }}</td>
+                            <td>{{ $ps->status_peringatan ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center">Belum ada data peringatan stok.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Update Harga Jual (memanggil sp_update_harga_jual di controller) --}}
+    <div class="card mb-4">
+        <div class="card-header">Update Harga Jual Produk</div>
+        <div class="card-body">
+            <form action="{{ url('/laporan/update-harga') }}" method="POST" class="row g-3">
+                @csrf
+                <div class="col-md-5">
+                    <label class="form-label">ID Produk</label>
+                    <input type="number" name="id_produk" class="form-control" required>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Harga Baru</label>
+                    <input type="number" step="0.01" name="harga_baru" class="form-control" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Riwayat Penjualan (penjualan) --}}
+    <div class="card mb-4">
+        <div class="card-header">Riwayat Transaksi Penjualan</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>No Nota</th>
+                        <th>Waktu</th>
+                        <th>Metode</th>
+                        <th>Margin (%)</th>
+                        <th>Subtotal</th>
+                        <th>PPN (10%)</th>
+                        <th>Total</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($riwayat_penjualan ?? [] as $trx)
+                        <tr>
+                            <td>{{ $trx->id_penjualan }}</td>
+                            <td>{{ $trx->no_nota ?? '-' }}</td>
+                            <td>{{ $trx->waktu ?? '-' }}</td>
+                            <td>{{ $trx->metode_bayar ?? '-' }}</td>
+                            <td>{{ $trx->margin_persen ?? 0 }}%</td>
+                            <td>Rp {{ number_format($trx->subtotal ?? 0, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format($trx->ppn ?? 0, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format($trx->total ?? 0, 0, ',', '.') }}</td>
+                            <td>
+                                <a href="{{ url('/laporan/hapus/' . $trx->id_penjualan) }}" class="btn btn-sm btn-danger" onclick="return confirm('Batalkan transaksi ini?')">Hapus</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="text-center">Belum ada transaksi penjualan.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Tabel VIEW: v_laporan_penjualan --}}
+    <div class="card">
+        <div class="card-header">Detail Laporan Penjualan (<code>v_laporan_penjualan</code>)</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>ID Transaksi</th>
+                        <th>Waktu Transaksi</th>
+                        <th>Nama Kasir</th>
+                        <th>Nama Barang</th>
+                        <th>Jumlah Beli</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($laporan_penjualan ?? [] as $lap)
+                        <tr>
+                            <td>{{ $lap->ID_Transaksi }}</td>
+                            <td>{{ $lap->Waktu_Transaksi }}</td>
+                            <td>{{ $lap->Nama_Kasir }}</td>
+                            <td>{{ $lap->Nama_Barang }}</td>
+                            <td>{{ $lap->Jumlah_Beli }}</td>
+                            <td>{{ $lap->Subtotal }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">Belum ada data laporan penjualan.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
-@endsection
+</body>
+</html>

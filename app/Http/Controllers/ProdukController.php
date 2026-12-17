@@ -27,11 +27,18 @@ class ProdukController extends Controller
         $query->select('*')
             ->selectRaw("fn_hitung_harga_margin({$kolomDasarMargin}) AS harga_rekomendasi_margin");
 
-        $produk   = $query->orderByDesc('id_produk')->get();
-        $kategori = DB::table('kategori')->get();
-        $satuan   = DB::table('satuan_barang')->get();
+        $produk         = $query->orderByDesc('id_produk')->get();
+        $kategori       = DB::table('kategori')->get();
+        $satuan         = DB::table('satuan_barang')->get();
+        $kategori_harga = DB::table('v_kategori_harga')->get();
 
-        return view('produk.index', compact('produk', 'filter', 'kategori', 'satuan'));
+        return view('produk.index', compact(
+            'produk',
+            'filter',
+            'kategori',
+            'satuan',
+            'kategori_harga'
+        ));
     }
 
     public function store(Request $request)
